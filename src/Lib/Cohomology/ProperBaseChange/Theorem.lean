@@ -497,7 +497,8 @@ lemma New.Variety.ResiduePlace.exists_isAcyclicOver_placesFiniteOn {ℓ : ℕ} [
     have eq_zero_of_injective {M N : Type _} [AddCommGroup M] [AddCommGroup N] {g : M →+ N}
         (hg : Function.Injective g) (x : M) (hx : g x = 0) : x = 0 :=
       (injective_iff_map_eq_zero g).mp hg x hx
-    refine injective_of_isFilteredColimit_of_map_eq_zero (h_nat 0) (h_colim 0)
+    refine injective_of_isFilteredColimit_of_map_eq_zero (h_nat 0)
+      (fun {c} _ _ ↦ (exists_cocone_iSup (Λ := ⟨ZMod ℓ⟩) J c).imp fun _ h ↦ h.2)
       fun B f hf h_above ↦ ?_
     by_cases hB : ∀ x : q.ResidueField, x ∈ B.val ∨ x⁻¹ ∈ B.val
     · obtain ⟨h_inj_B, -⟩ : IsAcyclicOver (σ B) ⟨ZMod ℓ⟩ :=

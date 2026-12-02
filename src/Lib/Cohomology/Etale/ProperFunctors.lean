@@ -235,20 +235,20 @@ private lemma prop_of_cocone_descent {α : Type} [PartialOrder α] {F : α ⥤ A
 
 /-- Downward induction, injective half. Let `π` be a natural map (`h_nat`) between functors `G`, `K`
 from a partial order `α` to abelian groups, such that every nonempty directed subset has a cocone
-whose images under `G` and `K` are filtered colimits (`h_colim`). If each element of the kernel of
-any `π a` that dies at all `b > a` is zero (`h_step`), then `π a` is injective. -/
+whose image under `G` is a filtered colimit (`h_colim`). If each element of the kernel of
+`π a` that dies at all `b > a` is zero (`h_step`), then `π a` is injective. -/
 lemma injective_of_isFilteredColimit_of_map_eq_zero {α : Type} [PartialOrder α]
     {G K : α ⥤ Ab} {π : ∀ a : α, G.obj a →+ K.obj a}
     (h_nat : ∀ {a b : α} (f : a ⟶ b) (x : G.obj a), K.map f (π a x) = π b (G.map f x))
     (h_colim : ∀ {c : Set α} [IsDirectedOrder c] [Nonempty c],
       ∃ m : Limits.Cocone (Subtype.mono_coe fun a : α ↦ a ∈ c).functor,
-        IsFilteredColimit (G.mapCocone m) ∧ IsFilteredColimit (K.mapCocone m))
+        IsFilteredColimit (G.mapCocone m))
     (h_step : ∀ (a : α) (x : G.obj a), π a x = 0 →
       (∀ (b : α) (hab : a < b), G.map hab.le.hom x = 0) → x = 0)
     (a : α) :
     Injective (π a) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ prop_of_cocone_descent (F := G)
-    (P := fun b u ↦ π b u = 0 → u = 0) (y := x) h_colim (fun t ⟨⟨hG_ker, _⟩, _⟩ hc z _ h_zero ↦ ?_)
+    (P := fun b u ↦ π b u = 0 → u = 0) (y := x) h_colim (fun t ⟨hG_ker, _⟩ hc z _ h_zero ↦ ?_)
     (fun m u hm hu ↦ h_step m u hu fun b hb ↦ hm b hb (by rw [← h_nat, hu, map_zero])) hx
   -- if `x` dies at the vertex, it dies at some member `b` of the chain
   have h_zero_vertex : (G.mapCocone t).ι.app z (G.map (hc z).le.hom x) = 0 :=
@@ -446,7 +446,8 @@ lemma IsTestCohomEquiv.of_connected (hX : IsCohomContinuous Λ X)
       hX.isFilteredColimit_antitoneFamily (hU.antitone_preimage u)
         (fun a ↦ (hU.isRelAffine a).preimage u) h_inter⟩
   constructor
-  · refine injective_of_isFilteredColimit_of_map_eq_zero h_nat h_colim (fun a x hx h_later ↦ ?_) ⊥
+  · refine injective_of_isFilteredColimit_of_map_eq_zero h_nat
+      (fun {c} _ _ ↦ (h_colim (c := c)).imp fun _ h ↦ h.1) (fun a x hx h_later ↦ ?_) ⊥
     obtain h_bij | ⟨e, he_idem, he_notMem, he'_notMem⟩ :=
       bijective_map_fromPreimage_or_exists_isIdempotentElem hU u h_conn a n
     · exact (map_eq_zero_iff (π a) h_bij.injective).mp hx
