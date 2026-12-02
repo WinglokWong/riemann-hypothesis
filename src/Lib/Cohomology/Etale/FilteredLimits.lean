@@ -357,11 +357,9 @@ lemma map_locConstClass {e : T' ⟶ T} {f : (locConstSpec Λ).obj B} {f' : (locC
 /-- On the spectrum of a domain, the locally constant `Λ`-valued functions are the constants. -/
 lemma bijective_const_of_isDomain {Λ : Type*} [IsDomain B] :
     Bijective fun a : Λ ↦ ULift.up.{1} (LocallyConstant.const (PrimeSpectrum B) a) := by
-  refine ⟨fun a b hab ↦ ?_, fun ⟨x⟩ ↦ ?_⟩
-  · -- evaluate both constants at the generic point `⊥`
-    simpa using congrArg (fun y : ULift (LocallyConstant (PrimeSpectrum B) Λ) ↦ y.down ⊥) hab
-  · -- the spectrum of a domain is connected, so `x` is constant with value `x ⊥`
-    exact ⟨x ⊥, congrArg ULift.up (x.eq_const ⊥).symm⟩
+  -- Connectedness makes evaluation at the generic point inverse to the constant-function map.
+  refine bijective_iff_has_inverse.2 ⟨fun f ↦ f.down ⊥, fun _ ↦ rfl, ?_⟩
+  exact fun ⟨f⟩ ↦ congrArg ULift.up (f.eq_const ⊥).symm
 
 /-- If `T` over the domain `B` and `T'` over the domain `B'` both satisfy
 `New.Variety.IsAcyclicOver`, then every map `u : T' ⟶ T` induces bijections on cohomology: both have
