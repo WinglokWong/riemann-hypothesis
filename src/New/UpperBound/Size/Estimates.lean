@@ -306,27 +306,29 @@ lemma exists_mul_sub_one_eq_or_mul_add_one_eq {p : ℕ} (hp : 2 ≤ p)
     (le_trans (by norm_num) D.ten_thousand_le_m)
   exact ⟨c, hc_pos, by omega, (Nat.le_div_iff_mul_le hc_pos).2 (by omega), by omega⟩
 
+/-- The level prime and the three possible primes charged to `c` in the loss estimate. -/
+private def lossCandidates (c : ℕ) : Finset ℕ :=
+  {D.N, D.m * c - 1, c, D.m * c + 1}
+
 /-- A prime `p < x₁` is one of the four numbers `N`, `m c - 1`, `c`, `m c + 1` for some
 `1 ≤ c ≤ ⌊x₁⌋₊`, and twice its loss times `log p` is at most `4 f a (log b)² log x₁ / c`. -/
 private lemma exists_loss_mul_log_le_div {p : ℕ} (hp_lt : (p : ℝ) < D.x₁)
     (hp_prime : p.Prime) :
-    ∃ c r : ℕ, 1 ≤ c ∧ c ≤ ⌊D.x₁⌋₊ ∧ r < 4 ∧ [D.N, D.m * c - 1, c, D.m * c + 1][r]! = p ∧
+    ∃ c ∈ Icc 1 ⌊D.x₁⌋₊, p ∈ D.lossCandidates c ∧
       2 * D.loss p * Real.log p ≤ 2 * D.f * D.a * D.logB ^ 2 * D.logX₁ * 2 / c := by
   classical
   -- Take `c = p`, or `c` with `p = m c ± 1` if `p ≡ ±1` mod `m`.
-  obtain ⟨c, r, hc_pos, hc_le, hr, h_served, h_factor⟩ : ∃ c r : ℕ, 1 ≤ c ∧ c ≤ p ∧ r < 4 ∧
-      [D.N, D.m * c - 1, c, D.m * c + 1][r]! = p ∧
+  obtain ⟨c, hc_pos, hc_le, h_mem, h_factor⟩ : ∃ c : ℕ, 1 ≤ c ∧ c ≤ p ∧ p ∈ D.lossCandidates c ∧
         (if D.IsPlusMinusOneModLifts p then D.m else 1) ≤ 2 * p / c := by
     split_ifs with hp_mod
     · obtain ⟨c, hc_pos, hc_le, h_factor, h_eq | h_eq⟩ :=
         D.exists_mul_sub_one_eq_or_mul_add_one_eq hp_prime.two_le hp_mod
-      exacts [⟨c, 1, hc_pos, hc_le, by norm_num, h_eq, h_factor⟩,
-        ⟨c, 3, hc_pos, hc_le, by norm_num, h_eq, h_factor⟩]
-    · exact ⟨p, 2, hp_prime.pos, le_rfl, by norm_num, rfl, by simp [hp_prime.pos]⟩
+      all_goals exact ⟨c, hc_pos, hc_le, by simp [lossCandidates, ← h_eq], h_factor⟩
+    · exact ⟨p, hp_prime.pos, le_rfl, by simp [lossCandidates], by simp [hp_prime.pos]⟩
   have hp_pos : (0 : ℝ) < p := cast_pos.2 hp_prime.pos
   have h_logX₁_nonneg : 0 ≤ D.logX₁ := (HasLogBound.pos D).le
   have h_log_p : Real.log p ≤ D.logX₁ := by grw [hp_lt, log_exp]
-  refine ⟨c, r, hc_pos, hc_le.trans (le_floor hp_lt.le), hr, h_served, ?_⟩
+  refine ⟨c, mem_Icc.2 ⟨hc_pos, hc_le.trans (le_floor hp_lt.le)⟩, h_mem, ?_⟩
   calc 2 * D.loss p * Real.log p
     _ ≤ 2 * (D.f * D.logB ^ 2 * (D.a / p * (↑(2 * p) / c))) * D.logX₁ := by
       grw [loss, h_factor, h_log_p, cast_div_le]
@@ -343,38 +345,41 @@ lemma sum_allowedLoss_mul_log_le (U : Finset ℕ) :
   -- numbers `N`, `m c - 1`, `c`, `m c + 1`. So the sum is at most `4 T` times a harmonic sum.
   -- The last factor `2` of `T` comes from `m ≤ 2 p / c` for `p = m c ± 1`.
   let T : ℝ := 2 * D.f * D.a * D.logB ^ 2 * D.logX₁ * 2
-  let J : Finset (ℕ × ℕ) := Icc 1 ⌊D.x₁⌋₊ ×ˢ range 4
-  -- `served (c, r)` is the `r`-th of the four numbers served by `c`.
-  let served : ℕ × ℕ → ℕ := fun (c, r) ↦ [D.N, D.m * c - 1, c, D.m * c + 1][r]!
+  let I := Icc 1 ⌊D.x₁⌋₊
   have h_logX₁_nonneg : 0 ≤ D.logX₁ := (HasLogBound.pos D).le
-  have h_single {p c r : ℕ} (hc_pos : 1 ≤ c) (hc_le : c ≤ ⌊D.x₁⌋₊) (hr : r < 4)
-      (h_served : served (c, r) = p) : T / c ≤ ∑ u ∈ J with served u = p, T / u.1 :=
-    single_le_sum (f := fun u : ℕ × ℕ ↦ T / u.1) (a := (c, r)) (fun u _ ↦ by positivity)
-      (by simp [J, hc_pos, hc_le, hr, h_served])
-  have h_term (p : ℕ) : D.allowedLoss p * .log p ≤ ∑ u ∈ J with served u = p, T / u.1 := by
+  have h_single {p c : ℕ} (hc : c ∈ I) (hp : p ∈ D.lossCandidates c) :
+      T / c ≤ ∑ c ∈ I with p ∈ D.lossCandidates c, T / c :=
+    single_le_sum (f := fun c : ℕ ↦ T / c) (fun _ _ ↦ by positivity) (mem_filter.2 ⟨hc, hp⟩)
+  have h_term (p : ℕ) : D.allowedLoss p * .log p ≤ ∑ c ∈ I with p ∈ D.lossCandidates c, T / c := by
     rw [allowedLoss]
     split_ifs with hp hN
     · -- A non-split prime `p < x₁` is served by some `c` (`exists_loss_mul_log_le_div`).
       obtain ⟨hp_lt, hp_prime, -⟩ : p < D.x₁ ∧ p.Prime ∧ chiK P.d p ≠ 1 := by
         simpa [lt_ceil] using hp
-      obtain ⟨c, r, hc_pos, hc_le, hr, h_served, h_le⟩ :=
+      obtain ⟨c, hc, hp, h_le⟩ :=
         D.exists_loss_mul_log_le_div hp_lt hp_prime
-      exact h_le.trans (h_single hc_pos hc_le hr h_served)
+      exact h_le.trans (h_single hc hp)
     · -- The level `N` takes `c = 1`.
       calc 2 * D.m * D.f * D.b * Real.log p
         _ ≤ T / (1 : ℕ) := by
           rw [hN]
           have h_log : 0 ≤ Real.log D.logX₁ := Real.log_nonneg (by scale_arith D)
           exact D.le_of_hasLogBound (by scale_arith D)
-        _ ≤ _ := h_single (r := 0) le_rfl (le_floor (by simpa)) (by norm_num) hN.symm
+        _ ≤ _ := h_single (mem_Icc.2 ⟨le_rfl, le_floor (by simpa)⟩) (by simp [lossCandidates, hN])
     · exact (zero_mul _).trans_le (by positivity)
   have h_harmonic : ∑ c ∈ Icc 1 ⌊D.x₁⌋₊, (c : ℝ)⁻¹ ≤ 1 + D.logX₁ := by
     simpa [harmonic_eq_sum_Icc] using harmonic_floor_le_one_add_log D.x₁ D.le_of_hasLogBound
   calc ∑ p ∈ U, D.allowedLoss p * .log p
-    _ ≤ ∑ u ∈ J, T / u.1 := by grw [sum_le_sum fun p _ ↦ h_term p,
-      sum_fiberwise_eq_sum_filter, filter_subset]
-    _ = T * (4 * ∑ c ∈ Icc 1 ⌊D.x₁⌋₊, (c : ℝ)⁻¹) := by
-      simp [J, sum_product, division_def, ← mul_sum]
+    _ ≤ ∑ p ∈ U, ∑ c ∈ I with p ∈ D.lossCandidates c, T / c := sum_le_sum fun p _ ↦ h_term p
+    _ = ∑ c ∈ I, ∑ p ∈ U with p ∈ D.lossCandidates c, T / c := by
+      simp only [sum_filter, sum_comm (s := U)]
+    _ ≤ ∑ c ∈ I, 4 * (T / c) := sum_le_sum fun c _ ↦ by
+      rw [sum_const, nsmul_eq_mul]
+      have h_card : #{p ∈ U | p ∈ D.lossCandidates c} ≤ 4 := calc
+        _ ≤ #(D.lossCandidates c) := card_le_card fun _ hp ↦ (mem_filter.1 hp).2
+        _ ≤ 4 := card_le_four
+      exact mul_le_mul_of_nonneg_right (by exact_mod_cast h_card) (by positivity)
+    _ = T * (4 * ∑ c ∈ I, (c : ℝ)⁻¹) := by simp [div_eq_mul_inv, ← mul_sum, mul_left_comm]
     _ ≤ T * (4 * (1 + D.logX₁)) := by gcongr
     _ ≤ D.errorUnit := D.le_of_hasLogBound
 
