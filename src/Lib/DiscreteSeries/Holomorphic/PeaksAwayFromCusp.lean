@@ -602,12 +602,12 @@ the weight-`u` character of invertible `o`-triangular `b` extends analytically t
 Let `u` have gap `1` (`u w i + 1 ≤ u w j` whenever `s i = 1`, `s j = -1`) and entries in `[-A, A]`,
 `A ≥ 2`. Let `F` be bounded by `C > 0` and left invariant under `t`, which at each place is the
 transvection `1 - a y y^* J` along an isotropic vector `y`, with `a` purely imaginary and
-`J = diag s`. If the sizes `η w = im (a w) |y w|²` are positive and `A ∑ η ≤ 1`, then
-`|F 1| ≤ C exp (2 - 2 π)`.
+`J = diag s`. If the sizes `η w = im (a w) |y w|²` lie in `(0, 1/2]`, then
+`|F 1| ≤ C exp (2 A ∑ η - 2 π)`.
 
 The bound is that of Schwarz's lemma for the extension of `F` along the complexified transvections
 `1 - a (z - i) y y^* J`, `im z > 0`. As a function of `q = exp (2 π i z)` on the unit disc it is
-bounded by `C exp 2`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`. -/
+bounded by `C exp (2 A ∑ η)`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`. -/
 lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E → n → ℤ}
     {F : GInf E s → ℂ} {A C : ℝ} {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ}
     {t : GInf E s} (ho : IsPosFirstOrder s o)
@@ -617,20 +617,18 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
     (re_eq : ∀ w : InfinitePlace E, (a w).re = 0)
     (iso : ∀ w : InfinitePlace E, star (y w) ⬝ᵥ signMatrix s *ᵥ y w = 0)
     (η_pos : ∀ w : InfinitePlace E, 0 < (a w).im * ∑ i : n, ‖y w i‖ ^ 2)
-    (η_sum : A * ∑ w : InfinitePlace E, (a w).im * ∑ i : n, ‖y w i‖ ^ 2 ≤ 1)
+    (η_le : ∀ w : InfinitePlace E, (a w).im * ∑ i : n, ‖y w i‖ ^ 2 ≤ 2⁻¹)
     (t_eq : ∀ w : InfinitePlace E,
       ((t w : USign s) : Matrix n n ℂ) =
         1 - a w • vecMulVec (y w) (star (y w)) * signMatrix s)
     (t_fix : ∀ h : GInf E s, F (t * h) = F h) :
-    ‖F 1‖ ≤ C * exp (2 + -(2 * π)) := by
+    ‖F 1‖ ≤ C * exp (2 * A * (∑ w : InfinitePlace E, (a w).im * ∑ i : n, ‖y w i‖ ^ 2) - 2 * π) := by
   -- Along the one-parameter group of `t`, `F` continues to a periodic holomorphic function `f` on
   -- the upper half plane that vanishes at `i∞`; apply the Schwarz lemma at `i`.
   -- `x ζ` is the point `ζ - i` of the one-parameter group, so `1 = x i` and `t = x (1 + i)`
   let x (ζ : ℂ) (w : InfinitePlace E) : Matrix n n ℂ := 1 -
     (a w * (ζ - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s
   let η (w : InfinitePlace E) : ℝ := (a w).im * ∑ i, ‖y w i‖ ^ 2
-  have η_le (w : InfinitePlace E) : η w ≤ 2⁻¹ := by
-    nlinarith [single_le_sum (fun w _ ↦ (η_pos w).le) (mem_univ w), η_pos w]
   -- factor `x z` as an element of `USign s` times a triangular matrix
   have factor (z : ℍ) (w : InfinitePlace E) :
       ∃ (h : USign s) (b : Matrix n n ℂ), IsBorelMatrix o b ∧ x z w = h * b ∧
@@ -652,10 +650,10 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
     rw [f_eq, norm_mul, norm_prod, mul_comm]
     gcongr with w
     exacts [le_sup _, b_le z w]
-  -- the product is at most `exp (2 A ∑ η) ≤ e ^ 2`, and tends to `0` as `im z → ∞`
-  have f_bdd (z : ℍ) : ‖f z‖ ≤ C * exp 2 := by
+  -- The denominators are at least one. Their product tends to infinity with `im z`.
+  have f_bdd (z : ℍ) : ‖f z‖ ≤ C * exp (2 * A * ∑ w, η w) := by
     grw [f_le, ← mul_pos z.im_pos (η_pos _)]
-    simpa [C_pos, mul_assoc, ← exp_sum, ← mul_sum] using η_sum
+    simp [← exp_sum, ← mul_sum]
   have f_zero : IsZeroAtImInfty f := by
     refine squeeze_zero_norm f_le ?_
     simpa using (tendsto_prod_div_sqrt_atImInfty (fun w ↦ (2 * A * η w).exp) η_pos).const_mul C
@@ -665,8 +663,8 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
       (fun z ↦ φ_eq _ _ (b_tri z))
       (fun z ↦ (congr_arg φ (funext (x_eq z))).trans (φ_eq _ _ (b_tri z)))
       fun z ↦ (hφ _ _ (b_tri z) (by simp)).1
-  -- the Schwarz lemma with the bound `C * e ^ 2`
-  rw [← f_I, exp_add, ← mul_assoc]
+  -- Apply Schwarz at `i`, where the cusp parameter has norm `exp (-2 π)`.
+  rw [← f_I, sub_eq_add_neg, exp_add, ← mul_assoc]
   exact norm_I_le_of_periodic f_per f_hol f_zero f_bdd
 
 /-- Let `m = 1 - p Y Y^* S`, with `Y` the adelic coordinates of a rational vector `y` and
@@ -785,9 +783,13 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
   have size_sum : A * ∑ w, (Φ w p.val).im * ∑ i, ‖(Y i).1 w‖ ^ 2 ≤ 1 := by
     grw [(hp_im _).2, ← mul_sum, short]
     simp [field]
+  have size_le (w : InfinitePlace E) : (Φ w p.val).im * ∑ i, ‖(Y i).1 w‖ ^ 2 ≤ 2⁻¹ := by
+    nlinarith [single_le_sum (fun w _ ↦ (size_pos w).le) (mem_univ w), size_pos w]
   have schwarz : ‖F g‖ ≤ C * exp (2 + -(2 * π)) := by
-    simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
-      (fun h ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
+    have h := norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
+      (fun h ↦ le_sup _) C_pos re_eq iso_inf size_pos size_le t_eq t_fix
+    simp only [Prod.mk_one_one, mul_one] at h
+    exact h.trans (mul_le_mul_of_nonneg_left (exp_le_exp.2 (by linarith)) C_pos.le)
   -- so `C / 2 < ‖F g‖ ≤ C * exp (2 - 2 π) ≤ C / e < C / 2`
   nlinarith [hg.half_lt,
     exp_neg_one_lt_half.trans_le' (show exp (2 + -(2 * π)) ≤ exp (-1) by bound [two_le_pi])]
