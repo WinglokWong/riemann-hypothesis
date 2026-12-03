@@ -226,20 +226,16 @@ theorem principalMinor_blockDiagonal (u : m → Matrix n n ℂ) (p : m × n → 
 `ε i = ±1`, each principal minor of the inverse of `g` is the complex conjugate of the same
 principal minor of `g`. -/
 theorem U.principalMinor_coe_inv : principalMinor ↑g⁻¹ p = conj (principalMinor g p) := by
-  -- `g⁻¹ = J gᴴ J` with `J` diagonal, so the minor is multiplicative, and `J * J = 1`.
-  set J : Matrix n n ℂ := signMatrix ε
-  have h_off {i j : n} (hi : p i) (hj : ¬p j) : J i j = 0 ∧ J j i = 0 := by
-    aesop (add simp [signMatrix, diagonal_apply])
-  have h_left (y : Matrix n n ℂ) :
-      principalMinor (J * y) p = principalMinor J p * principalMinor y p :=
-    principalMinor_mul fun _ _ _ hi hj _ ↦ .inl (h_off hi hj).1
-  have h_right (y : Matrix n n ℂ) :
-      principalMinor (y * J) p = principalMinor y p * principalMinor J p :=
-    principalMinor_mul fun _ _ _ _ hj hk ↦ .inr (h_off hk hj).2
-  have h_sq : principalMinor J p * principalMinor J p = 1 := by
-    rw [← h_left, signMatrix_mul_self, principalMinor_one]
-  rw [coe_inv (signMatrix_mul_self _), h_right, h_left, principalMinor_conjTranspose]
-  linear_combination conj (principalMinor g p) * h_sq
+  -- Restricting the diagonal sign matrix to the selected indices gives another involution.
+  let J := signMatrix fun i : {i // p i} ↦ ε i
+  have h_block : (↑g⁻¹ : Matrix n n ℂ).toSquareBlockProp p =
+      J * ((g : Matrix n n ℂ)ᴴ.toSquareBlockProp p) * J := by
+    rw [coe_inv (signMatrix_mul_self _)]
+    ext i j
+    simp [J, signMatrix, toSquareBlockProp, toBlock]
+  have hJ : J * J = 1 := signMatrix_mul_self _
+  rw [← principalMinor_conjTranspose, principalMinor, principalMinor, h_block]
+  exact det_conj_of_mul_eq_one hJ hJ
 
 /-- For `g` in `USign ε = U (signMatrix ε)`, the unitary group of the diagonal matrix of signs
 `ε i = ±1`, the principal minor on the complement of `p` is `det g` times the conjugate of the
