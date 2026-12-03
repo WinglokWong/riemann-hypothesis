@@ -998,22 +998,21 @@ lemma exists_ne_zero_forall_isTrivialAbove {m : ℕ}
     ∃ z ∈ component l e ψ ν, z ≠ 0 ∧ l • z = 0 ∧ ∀ r ∈ T, IsTrivialAbove z r := by
   -- Some `x ≠ 0` vanishes at the Frobenius elements `σ r`, `r ∈ T`, that detect triviality above
   -- `r`.
-  choose place h_place using exists_place_above
-  have h_detect : ∀ r : Primes, r ≡ 1 [MOD N * l] → ∃ σ : Gal(Ω/ℚ), IsFrob (place r) r σ ∧
-      ∀ x ∈ component l e ψ ν, l • x = 0 → x σ = 0 → IsTrivialAbove x r :=
-    fun r hr ↦ exists_isFrob_forall_isTrivialAbove hr (h_place r)
-  choose! σ _hσ_frob hσ using h_detect
-  obtain ⟨x, hx, hx_zero, hx_ne⟩ := h_blind fun i ↦ σ T.toList[i]!
+  choose place h_place using fun r : T ↦ exists_place_above r.val
+  choose σ _hσ_frob hσ using fun r : T ↦
+    exists_isFrob_forall_isTrivialAbove (ψ := ψ) (e := e) (ν := ν) (hT r r.prop) (h_place r)
+  -- Extend the family on `T` to the `m` test points required by `h_blind`.
+  obtain ⟨ι⟩ : Nonempty (T ↪ Fin m) := Embedding.nonempty_of_card_le (by simpa using h_card)
+  obtain ⟨x, hx, hx_zero, hx_ne⟩ := h_blind (extend ι σ 1)
   -- Replace `x` by its last non-zero multiple `l ^ k • x`.
   obtain ⟨k, hk, hk_succ⟩ : ∃ k : ℕ, l ^ k • x ≠ 0 ∧ l ^ (k + 1) • x = 0 :=
     exists_not_and_succ_of_not_zero_of_exists (p := fun k ↦ l ^ k • x = 0) (by simpa using hx_ne)
       ⟨ν, funext fun g ↦ nsmul_quot_eq_zero dvd_rfl (x g)⟩
   have h_tors : l • l ^ k • x = 0 := by rwa [← mul_nsmul]
   refine ⟨l ^ k • x, nsmul_mem hx _, hk, h_tors,
-    fun r hr ↦ hσ r (hT r hr) _ (nsmul_mem hx _) h_tors ?_⟩
-  have h_index : T.toList.idxOf r < m :=
-    (List.idxOf_lt_length_iff.2 (mem_toList.2 hr)).trans_le (by rwa [length_toList])
-  have hxσ : x (σ r) = 0 := by simpa [hr] using hx_zero ⟨_, h_index⟩
+    fun r hr ↦ hσ ⟨r, hr⟩ _ (nsmul_mem hx _) h_tors ?_⟩
+  have hxσ : x (σ ⟨r, hr⟩) = 0 := by
+    simpa only [ι.injective.extend_apply] using hx_zero (ι ⟨r, hr⟩)
   simp [hxσ]
 
 /-- Reciprocity modulo `l`. Let `a ≡ 1 mod N` be prime to `l`, with `2`, `φ (N l)` and `a ^ e - 1`
