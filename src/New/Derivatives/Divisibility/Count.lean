@@ -541,20 +541,21 @@ lemma mul_tsum_deductionAt [Fact p.Prime] [Fact d.Prime] :
 /-- Let `d` and `p` be primes, `pr e τ` the partner of the place `τ` and `κ τ h` the number of
 columns of height `h` at `τ`; only heights below `N` count. The deduction for the set `marked` of
 places is `v(π_p) = piPrimeValuation d p` times the sum of `deductionTerm p κ N marked τ (pr e τ) e`
-over all `τ` and the `e ≤ e₀` in `I_p° = partnerExponents d p`. It is at most `γ_p B°` less the
-predicted divisibility of `κ° = eraseHeightOne κ marked`, which is `κ` without its columns of height
-one at the marked places. Here `B°` is the number of boxes of `κ°` and `γ_p = gammaPrime d p`. -/
-lemma mul_sum_deductionTerm_le [Fact p.Prime] [Fact d.Prime] (marked : Finset Φ) (e₀ : ℕ) :
+over all `τ` and the exponents in both `E` and `I_p° = partnerExponents d p`. It is at most
+`γ_p B°` less the predicted divisibility of `κ° = eraseHeightOne κ marked`, which removes the
+height-one columns at the marked places. Here `B°` is the number of boxes of `κ°` and
+`γ_p = gammaPrime d p`. -/
+lemma mul_sum_deductionTerm_le [Fact p.Prime] [Fact d.Prime] (marked : Finset Φ) (E : Finset ℕ) :
     piPrimeValuation d p *
-        ∑ e ≤ e₀ with e ∈ partnerExponents d p, ∑ τ : Φ, deductionTerm p κ N marked τ (pr e τ) e ≤
+        ∑ e ∈ E with e ∈ partnerExponents d p, ∑ τ : Φ, deductionTerm p κ N marked τ (pr e τ) e ≤
       gammaPrime d p * boxes (eraseHeightOne κ marked) N -
         predictedDivisibility d p pr (eraseHeightOne κ marked) N := by
   rw [← mul_tsum_deductionAt]
   refine mul_le_mul_of_nonneg_left ?_ (piPrimeValuation_pos d p).le
   calc
-    _ = ∑ e ≤ e₀, deductionAt d p pr (eraseHeightOne κ marked) N e := by
+    _ = ∑ e ∈ E, deductionAt d p pr (eraseHeightOne κ marked) N e := by
       simp only [sum_filter, deductionAt, deductionTerm_eraseHeightOne]
-    _ ≤ _ := (summable_deductionAt d p pr _ N).sum_le_tsum (Iic e₀)
+    _ ≤ _ := (summable_deductionAt d p pr _ N).sum_le_tsum E
       fun e _ ↦ deductionAt_nonneg d p pr _ N e
 
 end Predicted
@@ -567,9 +568,9 @@ variable (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime] [PadicPlace p] {n n
   (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)
 include hp hϖ hF
 
-/-- The count with charges, with the deduction cut at `⌊log_p B⌋`. Here `P` fixes the prime `d` of
-`K = ℚ(√-d)`, `P.Φ s` is the set of infinite places of the field of level `s`, the instance
-`PadicPlace p` is an embedding of `ℂ` into `ℂ_[p]`, and `κ τ h` is the number of columns of height
+/-- The count with charges, deducting only for couplings of degree at most `B`. Here `P` fixes
+the prime `d` of `K = ℚ(√-d)`, and `P.Φ s` is the set of infinite places of the field of level `s`.
+`PadicPlace p` gives an embedding of `ℂ` into `ℂ_[p]`, and `κ τ h` is the number of columns of height
 `h` at the place `τ`. Let `p` be non-split (`chiK P.d p ≠ 1`), let `v(ϖ) = ρ_p`, where
 `ρ_p = varpiValuation P.d p = v(π_p) / (q_p - 1)` for the norm `q_p` of a prime above `p`, and let
 `F` have the normal form for the exponents `e ∈ I_p°` (odd; all `e` if `p = d`): `F(ϖ z)` is an
@@ -583,7 +584,7 @@ the minor of `z_τ y_τ` on the rows of the column and the first `h` columns. Le
 boxes. Then the valuation of the jet (`jetPairing`) of `F` along `P_y`, plus the sum
 `fillingCharge w i'` of the exponents over the boxes, is at least `gammaPrime P.d p * B`, less
 `v(π_p) = piPrimeValuation P.d p` times the sum of `deductionTerm` over all places and the exponents
-`e ∈ I_p°` with `e ≤ ⌊log_p B⌋`, and less `f N ^ 3 (1 + ⌊log_p B⌋)`. Here `f` is the number of
+`e ∈ I_p°` with `p ^ e < B`, and less `f N ^ 3 (1 + ⌊log_p B⌋)`. Here `f` is the number of
 infinite places, `N` the number of rows, and only columns of height below `N` are counted. -/
 theorem norm_jet_minorProd_le_of_isChargeExponent (marked : Finset (P.Φ s))
     (w : P.Φ s → ℕ → n' → ℕ)
@@ -593,7 +594,7 @@ theorem norm_jet_minorProd_le_of_isChargeExponent (marked : Finset (P.Φ s))
     let B : ℕ := boxes κ N
     ‖jetPairing (minorProd i' fun (τ : P.Φ s) (a : n) (k : ℕ) ↦ (y τ a k : ℂ_[p])) F‖ ≤
       p ^ (fillingCharge w i' - (gammaPrime P.d p * B -
-        piPrimeValuation P.d p * ∑ e ≤ p.log B with e ∈ partnerExponents P.d p,
+        piPrimeValuation P.d p * ∑ e ∈ range (p.clog B) with e ∈ partnerExponents P.d p,
           ∑ τ : P.Φ s, deductionTerm p κ N marked τ (P.partner s p e τ) e -
         card (P.Φ s) * N ^ 3 * (p.log B + 1)) : ℝ) := by
   classical
@@ -604,7 +605,7 @@ theorem norm_jet_minorProd_le_of_isChargeExponent (marked : Finset (P.Φ s))
   have hπ_dvd : π ∣ p := piPrimeInt_dvd_natCast P.d
   have hπ : ‖(π : ℂ_[p])‖ = p ^ (-piPrimeValuation P.d p) := norm_piPrimeInt P.d
   -- Step 1: new directions, and the chain rule.
-  let S : Finset ℕ := {e ≤ p.log B | e ∈ partnerExponents P.d p}
+  let S : Finset ℕ := {e ∈ range (p.clog B) | e ∈ partnerExponents P.d p}
   let D : ℝ := ∑ e ∈ S, ∑ τ : P.Φ s, deductionTerm p κ N marked τ (P.partner s p e τ) e
   obtain ⟨g, h_pair, h_det : ‖(π : ℂ_[p])‖ ^ D ≤
       ∏ τ : P.Φ s, ∏ h : Fin N, ‖((g τ h).det : ℂ_[p])‖ ^ κ τ h⟩ :=
@@ -617,10 +618,11 @@ theorem norm_jet_minorProd_le_of_isChargeExponent (marked : Finset (P.Φ s))
       c * ‖jetPairing (minorProd i' fun τ a k ↦ (y τ a k : ℂ_[p])) F‖ :=
     norm_jet_columnDetProd_subst i' w g y ϖ F
   -- Step 2: `G` is integral in degree `B`, as `π` divides the couplings of `z` for `e ∈ S`.
-  have hG (d : DirectionVar (P.Φ s) n' N →₀ ℕ) (hd : d.degree = B) : ‖G.coeff d‖ ≤ 1 :=
-    hF.norm_coeff_subst_le_one (P.norm_pow_succ_div_mul_piPrimeInt hp hϖ).le
-      (by simp) (fun e he he_le ↦ dvd_subst_coupling_directionSubst_of_charges
-        hπ_dvd (hw e he) (h_pair e (by simpa [S] using And.intro he_le he))) hd.le
+  have hG (d : DirectionVar (P.Φ s) n' N →₀ ℕ) (hd : d.degree = B) : ‖G.coeff d‖ ≤ 1 := by
+    refine hF.norm_coeff_subst_le_one (P.norm_pow_succ_div_mul_piPrimeInt hp hϖ).le
+      (by simp) (fun e he he_lt ↦ ?_) hd.le
+    apply dvd_subst_coupling_directionSubst_of_charges hπ_dvd (hw e he) (h_pair e ?_)
+    simpa [S, Nat.lt_clog_iff_pow_lt (Nat.Prime.one_lt Fact.out)] using And.intro he_lt he
   -- Step 3: Legendre's bound for `G`, divided by the factor `c` of the chain rule.
   have h_legendre : ‖jetPairing (columnDetProd ℂ_[p] i') G‖ ≤
       p ^ (card (P.Φ s) * N ^ 3 * (p.log B + 1) - B / (p - 1) : ℝ) := by
@@ -683,7 +685,7 @@ theorem norm_jet_minorProd_le_of_charges (marked : Finset (P.Φ s)) (w : P.Φ s 
   refine (P.norm_jet_minorProd_le_of_isChargeExponent s hp hϖ hF marked w' hw' i' y).trans
     (Real.rpow_le_rpow_of_exponent_le (mod_cast Nat.Prime.one_le Fact.out) ?_)
   rw [fillingCharge_congr (w := w') (fun τ h b h_occurs ↦ ite_eq_right h_occurs) i']
-  linarith [h_error, mul_sum_deductionTerm_le P.d p (P.partner s p) κ N marked (p.log B)]
+  linarith [h_error, mul_sum_deductionTerm_le P.d p (P.partner s p) κ N marked (range (p.clog B))]
 
 /-- **The count.** Here `P` fixes the prime `d` of `K = ℚ(√-d)`, `P.Φ s` is the set of infinite
 places of the field of level `s`, and the instance `PadicPlace p` is an embedding of `ℂ` into

@@ -21,7 +21,7 @@ import Lib.General.Algebra.SeriesCongruences
   `z ↦ α z` with `α` integral.
 * `New.HasNormalForm.norm_coeff_subst_le_one`: if `F` has the normal form and `Z` is integral
   without constant term, then `F(ϖ Z)` is integral in degrees at most `B` if the couplings `Γ_e(Z)`
-  with `e ∈ S`, `e ≤ log_p B` are divisible by some `π` with `‖c_ϖ π‖ ≤ p ^ (-1 / (p - 1))`.
+  with `e ∈ S`, `p ^ e < B` are divisible by some `π` with `‖c_ϖ π‖ ≤ p ^ (-1 / (p - 1))`.
 * `New.HasNormalForm.of_dvd_sub`: it is enough to know the exponent modulo such a `π`.
 * `New.dvd_pderiv_couplingSum_sub`: the derivatives of `Ξ` modulo `p`, if `0 ∉ S`. They are not
   needed for the divisibility bound, only for its sharpness.
@@ -220,11 +220,11 @@ lemma le_order_subst_coupling_pow {τ : Type} {Z : Φ × c → MvPowerSeries τ 
       grw [← le_order_pow, ← Nat.one_le_pow j p (Fact.out : p.Prime).pos, one_nsmul]
 
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If the series
-`Z_x` have no constant term and `π` divides `Γ_e(Z)` for all `e ∈ S` with `e ≤ log_p B`, then `π`
+`Z_x` have no constant term and `π` divides `Γ_e(Z)` for all `e ∈ S` with `p ^ e < B`, then `π`
 divides the coefficients of `Ξ(Z)` in degrees at most `B`. -/
 lemma dvd_coeff_subst_couplingSum {π : valRingCp p} {τ : Type}
     {Z : Φ × c → MvPowerSeries τ (valRingCp p)} (hZ : ∀ x : Φ × c, constantCoeff (Z x) = 0) {B : ℕ}
-    (hΓ : ∀ e ∈ S, e ≤ p.log B →
+    (hΓ : ∀ e ∈ S, p ^ e < B →
       C π ∣ (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).subst Z)
     {d : τ →₀ ℕ} (hd : d.degree ≤ B) : π ∣ coeff d ((couplingSum S pr l).subst Z) := by
   have hp : p.Prime := Fact.out
@@ -232,21 +232,21 @@ lemma dvd_coeff_subst_couplingSum {π : valRingCp p} {τ : Type}
   rintro ⟨⟨e, he⟩, j⟩
   set G : MvPowerSeries τ (valRingCp p) := (coupling (p := p) pr e).subst Z ^ p ^ j
   suffices h_dvd : π ∣ coeff d G by simpa only [coeff_smul] using h_dvd.mul_left (l e j)
-  obtain h_le | h_lt := le_or_gt e (p.log B)
-  · exact (C_dvd_iff_dvd_coeff _ _).1 ((hΓ e he h_le).pow (pow_ne_zero j hp.ne_zero)) d
-  · have h_deg : d.degree < p ^ e + 1 :=
-      (hd.trans_lt (Nat.lt_pow_of_log_lt hp.one_lt h_lt)).trans (Nat.lt_succ_self _)
+  obtain h_lt | h_le := lt_or_ge (p ^ e) B
+  · exact (C_dvd_iff_dvd_coeff _ _).1 ((hΓ e he h_lt).pow (pow_ne_zero j hp.ne_zero)) d
+  · -- The coupling has order at least `p ^ e + 1`, so it contributes nothing through degree `B`.
+    have h_deg : d.degree < p ^ e + 1 := Nat.lt_succ_of_le (hd.trans h_le)
     rw [coeff_of_lt_order ((Nat.cast_lt.2 h_deg).trans_le (le_order_subst_coupling_pow hZ e j))]
     exact dvd_zero π
 
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)`. Let
 `‖c_ϖ π‖ ≤ p ^ (-1 / (p - 1))`, and let the series `Z_x` be integral without constant term, with `π`
-dividing `Γ_e(Z)` for all `e ∈ S` with `e ≤ log_p B`. Then the coefficients of `F(ϖ Z)` in degrees
+dividing `Γ_e(Z)` for all `e ∈ S` with `p ^ e < B`. Then the coefficients of `F(ϖ Z)` in degrees
 at most `B` have norm at most `1`. -/
 lemma HasNormalForm.norm_coeff_subst_le_one (hF : HasNormalForm S pr ϖ l F) {π : valRingCp p}
     (hπ : ‖ϖ ^ (p + 1) / p * π‖ ≤ p ^ (-(1 / (p - 1)) : ℝ)) {τ : Type}
     {Z : Φ × c → MvPowerSeries τ (valRingCp p)} (hZ : ∀ x : Φ × c, constantCoeff (Z x) = 0) {B : ℕ}
-    (hΓ : ∀ e ∈ S, e ≤ p.log B →
+    (hΓ : ∀ e ∈ S, p ^ e < B →
       C π ∣ (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).subst Z)
     {m : τ →₀ ℕ} (hm : m.degree ≤ B) :
     ‖coeff m (F.subst fun x : Φ × c ↦ ϖ • seriesToCp (Z x))‖ ≤ 1 := by
