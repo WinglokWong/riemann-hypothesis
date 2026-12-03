@@ -104,17 +104,15 @@ lemma card_le_mul_finrank_of_dual_rows {O X I E : Type*} [CommRing O] [IsLocalRi
     (h_mem : ∀ j ∈ s, ∀ x : X, (fun i : I ↦ residue O (Q (x, i) j)) ∈ S) :
     #s ≤ Fintype.card X * finrank (ResidueField O) S := by
   let v (j : s) (x : X) : S := ⟨fun i ↦ residue O (Q (x, i) j), h_mem j (coe_mem j) x⟩
-  have h_indep : LinearIndependent (ResidueField O) v := by
-    refine Fintype.linearIndependent_iff.2 fun c hc i ↦ ?_
-    have h_entry (y : X × I) : ∑ j : s, c j * residue O (Q y j) = 0 := by
-      simpa using congrArg (fun f : X → S ↦ S.subtype (f y.1) y.2) hc
-    -- Pair the relation with row `i` of `R`: only the coefficient `c i` survives.
-    calc c i = ∑ j : s, c j * residue O ((R * Q) i j) := by
-          simp [h_dual]
-      _ = ∑ y : X × I, residue O (R i y) * ∑ j : s, c j * residue O (Q y j) := by
-          simp only [Matrix.mul_apply, map_sum, mul_sum, mul_left_comm]
-          exact sum_comm
-      _ = 0 := by simp only [h_entry, mul_zero, sum_const_zero]
+  -- The reduced rows of `R` give the dual functionals on the selected columns.
+  let row (i : s) : (X → S) →ₗ[ResidueField O] ResidueField O :=
+    ∑ y : X × I, residue O (R i y) •
+      (LinearMap.proj y.2 ∘ₗ S.subtype ∘ₗ LinearMap.proj y.1)
+  have h_row (i j : s) : row i (v j) = if i = j then 1 else 0 := by
+    simpa [row, v, Matrix.mul_apply, apply_ite] using congrArg (residue O) (h_dual j j.property i)
+  have h_indep : LinearIndependent (ResidueField O) v :=
+    .of_pairwise_dual_eq_zero_one v row (fun _ _ hij ↦ by simp [h_row, hij])
+      (fun i ↦ by simp [h_row])
   simpa [finrank_pi_fintype] using h_indep.fintype_card_le_finrank
 
 /-- If every `t i` divides `w ^ x`, then their product divides `w ^ l`, where `l` counts the pairs
