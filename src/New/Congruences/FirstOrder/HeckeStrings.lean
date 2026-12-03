@@ -203,16 +203,16 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
   exact mul_inv_cancel₀ hA_ne
 
 /-- Let `p` be a nonzero polynomial over an ultrametric normed field, and let `y^j − 1` have norm
-one for `1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is,
-`y^i μ` is not congruent to one modulo the maximal ideal. -/
+one for `1 ≤ j ≤ deg p`. Then for some `i ≤ deg p` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`,
+that is, `y^i μ` is not congruent to one modulo the maximal ideal. -/
 lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsUltrametricDist K]
     {p : K[X]} (hp : p ≠ 0) {y : K}
     (hy : ∀ j ∈ Set.Icc 1 p.natDegree, ‖y ^ j - 1‖ = 1) :
-    ∃ i : ℕ, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ := by
+    ∃ i ≤ p.natDegree, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ := by
   -- Each root μ has y^i μ ≡ 1 for at most one i ≤ deg p, and there are at most deg p roots.
   by_contra! h_all
-  choose μ h_root h_lt using h_all
-  replace h_lt (i : ℕ) : valuation (1 - y ^ i * μ i) < 1 := h_lt i
+  choose μ h_root h_lt using fun i : Fin (p.natDegree + 1) ↦ h_all i (Nat.le_of_lt_succ i.isLt)
+  replace h_lt (i : Fin (p.natDegree + 1)) : valuation (1 - y ^ (i : ℕ) * μ i) < 1 := h_lt i
   have h_ne (i j : Fin (p.natDegree + 1)) (hij : i < j) : μ i ≠ μ j := by
     intro h_eq
     -- `y^i μ` is a unit, so `y^j μ − y^i μ = y^i μ (y^(j−i) − 1)` is one too; but it is the
@@ -232,26 +232,26 @@ lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsU
 
 /-- Let `T` be a continuous map from a topological space `X` to `n × n` matrices over an
 algebraically closed ultrametric normed field `K`. Let `δ_i` be a sequence in `X` with
-`T(δ_i) = y^i A`, and let `y^j − 1` have norm one for `1 ≤ j ≤ 4n + 2`. Then for some `i`,
-`‖det(1 − T(φ))‖ ≥ 1` for all `φ` near `δ_i`. -/
+`T(δ_i) = y^i A` for `i ≤ n`, and let `y^j − 1` have norm one for `1 ≤ j ≤ n`. Then for some
+`i ≤ n`, `‖det(1 − T(φ))‖ ≥ 1` for all `φ` near `δ_i`. -/
 lemma exists_eventually_one_le_norm_eval_charpoly {X K n : Type*} [TopologicalSpace X]
     [NormedField K] [IsAlgClosed K] [IsUltrametricDist K] [Fintype n] [DecidableEq n]
     {T : X → Matrix n n K} (hT : Continuous T) (δ : ℕ → X) {y : K} {A : Matrix n n K}
-    (hTδ : ∀ i : ℕ, T (δ i) = y ^ i • A) (hy : ∀ j ∈ Set.Icc 1 (4 * card n + 2), ‖y ^ j - 1‖ = 1) :
-    ∃ i : ℕ, ∀ᶠ φ : X in nhds (δ i), 1 ≤ ‖(T φ).charpoly.eval 1‖ := by
+    (hTδ : ∀ i ≤ card n, T (δ i) = y ^ i • A) (hy : ∀ j ∈ Set.Icc 1 (card n), ‖y ^ j - 1‖ = 1) :
+    ∃ i ≤ card n, ∀ᶠ φ : X in nhds (δ i), 1 ≤ ‖(T φ).charpoly.eval 1‖ := by
   -- Choose i with 1 ≢ y^i μ for the eigenvalues μ of A. The bound on det(1 − T(φ)) is open.
-  obtain ⟨i, hi⟩ : ∃ i : ℕ, ∀ μ ∈ A.charpoly.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ :=
-    exists_one_le_nnnorm_one_sub_pow_mul_root (charpoly_monic A).ne_zero fun j hj ↦
-      hy j ⟨hj.1, hj.2.trans (by rw [charpoly_natDegree_eq_dim]; omega)⟩
+  obtain ⟨i, hi_le, hi⟩ := exists_one_le_nnnorm_one_sub_pow_mul_root (charpoly_monic A).ne_zero
+    (by simpa only [charpoly_natDegree_eq_dim] using hy)
+  rw [charpoly_natDegree_eq_dim] at hi_le
   have h_one_le : 1 ≤ ‖(1 - T (δ i)).det‖₊ := by
-    rw [hTδ, det_one_sub_smul_eq_prod_roots_of_isAlgClosed, Multiset.nnNorm_prod_map]
+    rw [hTδ i hi_le, det_one_sub_smul_eq_prod_roots_of_isAlgClosed, Multiset.nnNorm_prod_map]
     exact Multiset.one_le_prod_map hi
   -- The open unit ball is closed, so its complement pulls back to a neighbourhood of δ i.
   have h_closed : IsClosed ((fun φ : X ↦ (1 - T φ).det) ⁻¹' Metric.ball 0 1) :=
     (isClosed_ball 0 1).preimage ((continuous_const.sub hT).matrix_det)
   have h_mem : δ i ∈ ((fun φ : X ↦ (1 - T φ).det) ⁻¹' Metric.ball 0 1)ᶜ := by
     simpa using NNReal.coe_mono h_one_le
-  use i
+  refine ⟨i, hi_le, ?_⟩
   filter_upwards [h_closed.compl_mem_nhds h_mem] with φ hφ
   simpa [eval_charpoly] using hφ
 

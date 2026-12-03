@@ -283,9 +283,10 @@ lemma exists_eventually_hasRootChain_mostFrobeniiAt {P : Parameters} {D : Data P
     exact h_anti.isLocallyConstant.continuous.smul (continuous_val.comp hR.continuous)
   have hT_scale (i : ℕ) : T ((γ ^ i) ^ ℓ ^ ν * g) = (y ^ ℓ ^ ν) ^ i • T g := by
     simp [T, h_twist, hγy, _root_.smul_pow, smul_comm (ϑ.invAvatar g), pow_right_comm y]
-  obtain ⟨i, hi⟩ : ∃ i : ℕ, ∀ᶠ φ : AbsGal D in nhds ((γ ^ i) ^ ℓ ^ ν * g),
+  obtain ⟨i, -, hi⟩ : ∃ i ≤ card r, ∀ᶠ φ : AbsGal D in nhds ((γ ^ i) ^ ℓ ^ ν * g),
       1 ≤ ‖(T φ).charpoly.eval 1‖ :=
-    exists_eventually_one_le_norm_eval_charpoly hT_cont _ hT_scale (hy ν)
+    exists_eventually_one_le_norm_eval_charpoly hT_cont _ (fun i _ ↦ hT_scale i) fun j hj ↦
+      hy ν j ⟨hj.1, hj.2.trans (by omega)⟩
   let F : Filter (FrobeniusDatum D.E) := mostFrobeniiAt D.E ((γ ^ i) ^ ℓ ^ ν * g)
   have hF : F ≤ mostFrobenii D.E := inf_le_left
   have h_good : ∀ᶠ z : FrobeniusDatum D.E in F, z.place ∉ badPlaces D ℓ :=
