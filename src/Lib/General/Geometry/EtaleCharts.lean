@@ -9,6 +9,7 @@ import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import Mathlib.RingTheory.TotallySplit
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import Lib.Cohomology.Etale.DenseSubfunctors
+import TauCeti.RingTheory.MvPolynomial.OrderAt
 
 /-!
 # Functors of points on algebras: open subfunctors, étale charts, atlases, charted schemes
@@ -962,17 +963,17 @@ def IsCharting (V : Subfunctor X) : Prop :=
       (∀ j : Fin d, IsUnit (b.coordinate j)) → P (freeAb (reprBy b.coordRing))) →
     P (freeAb V.toFunctor)
 
-open Classical in
-/-- Over a Noetherian ring k, the coordinates of a chart stay étale when those with index in `S` are
-shifted by 1. -/
-lemma EtaleChart.etale_polyEval_coordinate_add_ite (a : EtaleChart d X) (S : Set (Fin d)) :
-    (polyEval (k := k) fun j : Fin d ↦ a.coordinate j + if j ∈ S then 1 else 0).Etale := by
-  refine etale_polyEval_iff.2 fun A B π hπ ζ v hv ↦ ?_
-  -- Lifting the shifted coordinates is lifting the old ones, with the values shifted back.
-  let v' (j : Fin d) : B := v j - if j ∈ S then 1 else 0
-  have hv' (j : Fin d) : π (v' j) = ζ (a.coordinate j) := by
-    by_cases hj : j ∈ S <;> simpa [v', hj, sub_eq_iff_eq_add] using hv j
-  simpa [v', eq_sub_iff_add_eq] using etale_polyEval_iff.1 a.etale π hπ ζ v' hv'
+omit [IsNoetherianRing k] in
+/-- Translating the coordinates of an étale chart by constants from the base preserves étaleness. -/
+lemma EtaleChart.etale_polyEval_coordinate_add (a : EtaleChart d X) (c : Fin d → k) :
+    (polyEval (k := k) fun j ↦ a.coordinate j + algebraMap k a.coordRing (c j)).Etale := by
+  -- The new coordinate map is the old one composed with the translation of affine space.
+  have h_comp : (aeval a.coordinate).comp (taylorEquiv c).toAlgHom =
+      aeval (fun j ↦ a.coordinate j + algebraMap k a.coordRing (c j)) := by
+    ext j
+    simp [taylor_X]
+  rw [polyEval, ← h_comp]
+  exact RingHom.Etale.respectsIso.2 _ (taylorEquiv c).toRingEquiv a.etale
 
 /-- Let k be Noetherian, `X` separated and `u` a finite family of charts of `X` whose coordinates
 are units. Let `P` be a closed class of functors to abelian groups (it contains `0` and, given a
@@ -1017,9 +1018,9 @@ lemma HasAtlas.exists_isCharting (hX : HasAtlas d X) : ∃ V : Subfunctor X, IsC
   -- their union.
   obtain ⟨n, a, h_cover⟩ := hX.exists_finite_charts
   let x (i : Fin n) (S : Set (Fin d)) (j : Fin d) : (a i).coordRing :=
-    (a i).coordinate j + if j ∈ S then 1 else 0
+    (a i).coordinate j + algebraMap k (a i).coordRing (if j ∈ S then 1 else 0)
   have h_etale (i : Fin n) (S : Set (Fin d)) : (polyEval (k := k) (x i S)).Etale :=
-    (a i).etale_polyEval_coordinate_add_ite S
+    (a i).etale_polyEval_coordinate_add (fun j ↦ if j ∈ S then 1 else 0)
   let u (p : Fin n × Set (Fin d)) : EtaleChart d X :=
     away { a p.1 with coordinate := x p.1 p.2, etale := h_etale p.1 p.2 } (∏ j, x p.1 p.2 j)
   have hu_unit (p : Fin n × Set (Fin d)) (j : Fin d) : IsUnit ((u p).coordinate j) := by
