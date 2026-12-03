@@ -105,18 +105,17 @@ private lemma prod_tamePart_inv_det_sum_mulSingle (i : O.ChosenIndex)
     (∏ j : O.ChosenIndex ⊕ O.TwistIndex, (O.tamePart (O.placeAt j))⁻¹ (s j).val.det) =
       (O.tamePart (O.chosenPlace i))⁻¹ g.val.det := by
   intro s
-  rw [Fintype.prod_sum_type]
-  have h_l : (∏ j : O.ChosenIndex, (O.tamePart (O.chosenPlace j))⁻¹
-      (Pi.mulSingle (M := fun l ↦ GL r (ResField (O.chosenPlace l))) i g j).val.det) =
-      (O.tamePart (O.chosenPlace i))⁻¹ g.val.det := by
-    rw [Fintype.prod_eq_single i]
-    · rw [Pi.mulSingle_eq_same]
-    · intro j hj
-      rw [Pi.mulSingle_eq_of_ne hj, Units.val_one, Matrix.det_one, map_one]
-  have h_r : (∏ j : O.TwistIndex,
-      (O.tamePart (O.twistPlace j))⁻¹ (1 : GL r (ResField (O.twistPlace j))).val.det) = 1 :=
-    Finset.prod_eq_one fun j _ ↦ by rw [Units.val_one, Matrix.det_one, map_one]
-  exact (congrArg₂ (· * ·) h_l h_r).trans (mul_one _)
+  -- Only the factor at the chosen place `i` contributes to the product.
+  have h_other (j : O.ChosenIndex ⊕ O.TwistIndex) (hj : j ≠ .inl i) : s j = 1 := by
+    cases j with
+    | inl j => exact Pi.mulSingle_eq_of_ne (fun h ↦ hj (congrArg Sum.inl h)) _
+    | inr j => rfl
+  have h_same : s (.inl i) = g := Pi.mulSingle_eq_same ..
+  rw [Fintype.prod_eq_single (.inl i)]
+  · rw [h_same]
+    rfl
+  · intro j hj
+    rw [h_other j hj, Units.val_one, Matrix.det_one, map_one]
 
 open scoped Classical in
 /-- For any representation `π` of `Gf D.E n` and a vector `u` of the level and character of `O`, an
