@@ -68,6 +68,18 @@ lemma hasDegreeGe_degreeZeroPart :
 
 end DegreeZeroApply
 
+/-- A square matrix does not lower weights exactly when it is block upper triangular
+for the reverse order on the weights. -/
+lemma hasDegreeGe_zero_iff_blockTriangular {S : Type*} [Zero S] {A : Matrix ι ι S} :
+    HasDegreeGe w w 0 A ↔ A.BlockTriangular (OrderDual.toDual ∘ w) := by
+  simp [HasDegreeGe, Matrix.BlockTriangular]
+
+/-- An invertible matrix that does not lower weights has an inverse with the same property. -/
+lemma HasDegreeGe.inv [Fintype ι] [DecidableEq ι] {b : GL ι R} (hb : HasDegreeGe w w 0 b.val) :
+    HasDegreeGe w w 0 b⁻¹.val :=
+  hasDegreeGe_zero_iff_blockTriangular.mpr
+    ((parabolic _).inv_mem (hasDegreeGe_zero_iff_blockTriangular.mp hb))
+
 /-- If `A i k = 0` whenever `w' i < w k`, then removing the part of degree `0` from `A` leaves a
 matrix whose entries vanish whenever `w' i ≤ w k`. -/
 lemma HasDegreeGe.sub_degreeZeroPart {A : Matrix ι' ι R} (hA : HasDegreeGe w' w 0 A) :
@@ -261,15 +273,13 @@ lemma exists_basis_hasDegreeGe (Z : GL ι (𝔸f E)) :
       HasDegreeGe Y.gradeOf Y.gradeOf 0 b⁻¹.val := by
   -- Upper triangularity for the reverse order on grades means that the basis does not lower grades.
   let wt : ι → ℤᵒᵈ := OrderDual.toDual ∘ Y.gradeOf
-  have h_deg {A : Matrix ι ι (𝔸f E)} (hA : A.BlockTriangular wt) :
-      HasDegreeGe Y.gradeOf Y.gradeOf 0 A := by
-    simpa [HasDegreeGe, Matrix.BlockTriangular, wt] using hA
   obtain ⟨b, h_tri, h_prim⟩ : ∃ b : GL ι (𝔸f E),
       b.val.BlockTriangular wt ∧ IsPrimitiveMatrix (Ô E) (Z⁻¹.val * b.val) :=
     isValuationPair_Ô.exists_isPrimitiveMatrix_mul (X := Z⁻¹.val) ⟨Z, Z.mul_inv⟩ wt
   have h_mem : Z⁻¹ * b ∈ intGL ι (Ô E) := by
     simpa only [isPrimitiveMatrix_iff, ← Units.val_mul, Units.val_inj, exists_eq_right] using h_prim
-  exact ⟨b, h_mem, h_deg h_tri, h_deg ((parabolic wt).inv_mem h_tri)⟩
+  have hb := hasDegreeGe_zero_iff_blockTriangular.mpr h_tri
+  exact ⟨b, h_mem, hb, hb.inv⟩
 
 /-- The matrix `gradedGram Y.indexEquiv M`, the standard Gram matrix for the indexing of `Y` with
 any constant `M`, has row `i` zero outside column `Y.stringReversal i`, so it pairs grade `d` only
@@ -291,15 +301,14 @@ lemma degreeZeroPart_mulVec_gradeProj (A : Matrix ι ι (𝔸f E)) (e : ℤ) (y 
   grind [mul_diagonal, diagonal_mul, degreeZeroPart_apply]
 
 /-- For a finite point `x` of `V`, let `b` be a basis of the lattice `V.lattice x` (that is, `b`
-differs from `V.xFin * x` by an element of `GL(Ô)`) such that `b` and `b⁻¹` do not lower the grades
+differs from `V.xFin * x` by an element of `GL(Ô)`) such that `b` does not lower the grades
 of the grading `Y`. Then for some `n` in `GL(Ô)`, with `n - 1` raising grades, the basis `b * n` has
 the same Gram matrix for the form `V.J` as the part of degree `0` of `b`. Here `E` is a CM field
 containing a primitive root of unity of order `5040`. -/
 lemma exists_gram_mul_eq_gram_degreeZeroPart [Fintype X]
     [HasPrimitiveRoot5040 E] {x : Gf E ι} {b : GL ι (𝔸f E)}
     (hb_int : (V.xFin * x.val)⁻¹ * b ∈ intGL ι (Ô E))
-    (hb_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b.val)
-    (hb_inv_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b⁻¹.val) :
+    (hb_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b.val) :
     ∃ n ∈ intGL ι (Ô E),
       HasDegreeGe Y.gradeOf Y.gradeOf 1 (n.val - 1) ∧
       (b.val * n.val)ᴴ * V.J.map (algebraMap E (𝔸f E)) * (b.val * n.val) =
@@ -330,7 +339,7 @@ lemma exists_gram_mul_eq_gram_degreeZeroPart [Fintype X]
     simpa only [h_gram] using hbJ_deg.mul hb_deg (zero_add 0).ge
   have hG'_deg : HasDegreeGe w (-w) 0 (k⁻¹.val * k⁻¹.valᴴ) := by
     simpa only [h_gram_inv] using
-      (hb_inv_deg.mul hJ'_deg (zero_add 0).ge).mul hb_inv_deg.conjTranspose (zero_add 0).ge
+      (hb_deg.inv.mul hJ'_deg (zero_add 0).ge).mul hb_deg.inv.conjTranspose (zero_add 0).ge
   obtain ⟨n, hn_int, hn_deg, hn⟩ := exists_gram_eq_degreeZeroPart hb_int hG_deg hG'_deg
   refine ⟨n, hn_int, hn_deg, ?_⟩
   rw [gram_mul, ← h_gram, hn, h_gram, degreeZeroPart_mul hbJ_deg hb_deg,
@@ -348,7 +357,7 @@ lemma exists_isGraded [Fintype X] [HasPrimitiveRoot5040 E] (x : Gf E ι) :
   -- `v = b * n * d⁻¹` is a unipotent isometry, and `v⁻¹` carries the lattice to the span of `d`.
   obtain ⟨b, hb_int, hb_deg, hb_inv_deg⟩ := Y.exists_basis_hasDegreeGe (V.xFin * x.val)
   obtain ⟨n, hn_int, hn_deg, hn⟩ :=
-    Y.exists_gram_mul_eq_gram_degreeZeroPart hb_int hb_deg hb_inv_deg
+    Y.exists_gram_mul_eq_gram_degreeZeroPart hb_int hb_deg
   set w : ι → ℤ := Y.gradeOf
   set J : Matrix ι ι (𝔸f E) := V.J.map (algebraMap E (𝔸f E))
   set d : Matrix ι ι (𝔸f E) := degreeZeroPart w w b.val
