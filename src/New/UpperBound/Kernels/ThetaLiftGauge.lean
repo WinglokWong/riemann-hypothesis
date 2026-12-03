@@ -337,7 +337,7 @@ lemma mem_raises_of_standardData
       schur κ (fun τ ↦ of fun (row : n') (col : n) ↦ MvPolynomial.X (τ, row, col)) i' i := by
     simp [Q, map_schur hκ.1]
   have hQ : Q.IsHomogeneous (boxes κ (card n')) :=
-    .of_map embValRing.subtype_injective (by simpa only [h_map] using isHomogeneous_schur hκ.1 i' i)
+    isHomogeneous_schur hκ.1 i' i
   have h_entry (F : MvPowerSeries (P.Φ s × n' × n) ℂ) :
       schurJet κ F i' i = jetPairing (Q.map embValRing.subtype) F := by simp [h_map, schurJet]
   rw [h_entry, diagonalWeight_one, one_mul]

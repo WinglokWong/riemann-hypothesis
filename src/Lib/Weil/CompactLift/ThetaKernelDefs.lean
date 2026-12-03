@@ -304,30 +304,36 @@ end LiftWeight
 
 variable [WeilData E]
 
+/-- Over a commutative ring, if the ranks fit `κ` (`New.FitsRanks`), the entries of `schur κ z` are
+homogeneous polynomials in the entries of the variable matrices `z τ`. The degree is the number of
+boxes in the columns of height below `card n'`. -/
+lemma isHomogeneous_schur {R Φ : Type} [CommRing R] [Fintype Φ] [DecidableEq Φ] {κ : Φ → ℕ → ℕ}
+    (h_fits : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ) (i' : WeylIndex n' κ) (i : WeylIndex n κ) :
+    (schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i :
+      MvPolynomial (Φ × n' × n) R).IsHomogeneous (boxes κ (card n')) := by
+  let Q : MvPolynomial (Φ × n' × n) ℤ :=
+    schur κ (fun τ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i
+  -- Scaling every matrix entry scales the Schur matrix by one power for each box.
+  have hQ : Q.IsHomogeneous (boxes κ (card n')) := by
+    apply isHomogeneous_iff_forall_eval_smul.mpr
+    intro c x
+    simpa [Q, map_schur h_fits, prod_pow_eq_pow_sum, smul_of, Pi.smul_def] using
+      congrFun₂ (schur_smul h_fits (fun _ ↦ c) (fun τ ↦ of fun b a ↦ x (τ, b, a))) i' i
+  -- Map the universal integer polynomial to the coefficient ring.
+  simpa [Q, map_schur h_fits] using hQ.map (Int.castRingHom R)
+
 /-- If the ranks fit `κ` (`New.FitsRanks`), scaling the entries of the variable matrices `z τ` by
 `c` multiplies each entry of `schur κ z` by `c` to the number of boxes in the columns of height
 below `card n'`. -/
-lemma aeval_smul_X_schur {Φ : Type} [Fintype Φ] [DecidableEq Φ] {κ : Φ → ℕ → ℕ}
-    (h_fits : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ) (c : ℂ) (i' : WeylIndex n' κ)
+lemma aeval_smul_X_schur {R Φ : Type} [CommRing R] [Fintype Φ] [DecidableEq Φ] {κ : Φ → ℕ → ℕ}
+    (h_fits : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ) (c : R) (i' : WeylIndex n' κ)
     (i : WeylIndex n κ) :
-    aeval (R := ℂ) (fun x : Φ × n' × n ↦ c • X (R := ℂ) x)
+    aeval (R := R) (fun x : Φ × n' × n ↦ c • X (R := R) x)
         (schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i) =
       c ^ boxes κ (card n') •
         schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i := by
-  let R : Type := MvPolynomial (Φ × n' × n) ℂ
-  have h_smul : schur κ (fun τ ↦ (C c : R) • of fun (b : n') (a : n) ↦ (X (τ, b, a) : R)) =
-      (C c : R) ^ boxes κ (card n') • schur κ fun τ ↦ of fun b a ↦ (X (τ, b, a) : R) := by
-    rw [schur_smul h_fits, prod_pow_eq_pow_sum]
-  simpa [map_schur h_fits, ← C_mul', smul_of, Pi.smul_def] using congrFun₂ h_smul i' i
-
-/-- If the ranks fit `κ` (`New.FitsRanks`), the entries of `schur κ z` are homogeneous polynomials
-in the entries of the variable matrices `z τ`. The degree is the number of boxes in the columns of
-height below `card n'`. -/
-lemma isHomogeneous_schur {Φ : Type} [Fintype Φ] [DecidableEq Φ] {κ : Φ → ℕ → ℕ}
-    (h_fits : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ) (i' : WeylIndex n' κ) (i : WeylIndex n κ) :
-    (schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i :
-      MvPolynomial (Φ × n' × n) ℂ).IsHomogeneous (boxes κ (card n')) :=
-  isHomogeneous_iff_aeval_smul_X.2 fun c _ ↦ aeval_smul_X_schur h_fits c i' i
+  simpa [aeval_X_left_apply, Pi.smul_def] using
+    (isHomogeneous_schur h_fits i' i).aeval_smul c (X (R := R))
 
 /-- Assume `IsLiftWeight n n' κ eb e`. Scaling the variables of the Taylor series of f by `c`
 multiplies its Schur jet matrix by `c` to the number of boxes in the columns of height below
