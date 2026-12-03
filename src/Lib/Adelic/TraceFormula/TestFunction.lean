@@ -35,14 +35,35 @@ open NumberField Polynomial Matrix Finset IsLocalRing Multiplicative
 
 namespace New
 
-section Group
+section Space
 
-variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
+open MeasureTheory
+
+variable {Y : Type} [TopologicalSpace Y]
 
 /-- The space of test functions on `G`: the locally constant complex functions of compact
 support. -/
 abbrev TestFunction (G : Type) [TopologicalSpace G] : Submodule ℂ (G → ℂ) :=
   schwartzBruhat (Set.univ : Set G)
+
+/-- A test function is locally constant. -/
+lemma TestFunction.isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val :=
+  f.property.1
+
+/-- A test function has compact support. -/
+lemma TestFunction.hasCompactSupport (f : TestFunction Y) : HasCompactSupport f.val :=
+  f.property.2.1
+
+/-- A test function is integrable for every measure that is finite on compact sets. -/
+lemma TestFunction.integrable [MeasurableSpace Y] [OpensMeasurableSpace Y] (f : TestFunction Y)
+    (μ : Measure Y) [IsFiniteMeasureOnCompacts μ] : Integrable f.val μ :=
+  (isLocallyConstant f).continuous.integrable_of_hasCompactSupport (hasCompactSupport f)
+
+end Space
+
+section Group
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
 
 /-- The composite of a test function with `x ↦ a⁻¹ * x * b` is again a test function. -/
 lemma TestFunction.comp_mul_mem {f : G → ℂ} (hf : f ∈ TestFunction G) (a b : G) :

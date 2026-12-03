@@ -108,7 +108,7 @@ of points. -/
 @[fun_prop] lemma measurable_kernelTerm {k : GInf E s → ℂ} (φ : TestFunction (Gf E n))
     (a : U V.J → ℂ) (γ : U V.J) (hk : Measurable k) :
     Measurable fun ((g, x) : G E s × G E s) ↦ V.kernelTerm k φ a g γ x := by
-  have h_cont : Continuous (φ : Gf E n → ℂ) := φ.property.1.continuous
+  have h_cont : Continuous (φ : Gf E n → ℂ) := (TestFunction.isLocallyConstant φ).continuous
   fun_prop [kernelTerm]
 
 /-- The partial kernel of the rational points in `Z` is left invariant in `g` under every rational
@@ -347,10 +347,10 @@ theorem exists_tsum_enorm_kernelTerm_le_of_notMem {B : ℕ} {k : GInf E s → �
   set d : ℕ := 4 * f * card n ^ 2
   obtain ⟨C, hC, h_bound⟩ :=
     V.exists_tsum_enorm_kernelTerm_le (add_le_of_thirteen_mul_cube_le card_pos hB) φ hk
-  obtain ⟨-, h_compact, -⟩ := φ.property
   -- If `⟨y', γ y⟩ ≠ 0` for short lattice vectors, then `x⁻¹ γ x` is large at infinity, provided
   -- that its finite component lies in the support of `φ`.
-  obtain ⟨c, hc, h_large⟩ := V.exists_one_le_pow_mul_prod_norm h_compact.isCompact
+  obtain ⟨c, hc, h_large⟩ :=
+    V.exists_one_le_pow_mul_prod_norm (TestFunction.hasCompactSupport φ).isCompact
   refine ⟨C * (c ^ card n) ^ d, by positivity, fun x δ A Z hZ ↦ ?_⟩
   have hδ : 0 ≤ δ := by
     let j : n := Classical.choice inferInstance

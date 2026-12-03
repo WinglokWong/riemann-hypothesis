@@ -291,8 +291,7 @@ lemma integrable_majorant (φ : TestFunction (Gf E n)) {A : ℕ} (hA : 8 * card 
   -- `(… :)` elaborates the product lemma before it is unified with the stated integrand.
   have h_inf : Integrable fun z : GInf E s ↦ ∏ w : InfinitePlace E, (‖(z w).val.val‖ ^ A)⁻¹ :=
     (Integrable.fintype_prod fun _ : InfinitePlace E ↦ h_place :)
-  obtain ⟨h_const, h_compact, -⟩ := φ.property
-  have h_fin : Integrable φ.val := h_const.continuous.integrable_of_hasCompactSupport h_compact
+  have h_fin : Integrable φ.val := TestFunction.integrable φ volume
   have h_eq (y : G E s) :
       (∏ w : InfinitePlace E, (‖(y.1 w).val.val‖ ^ A)⁻¹) * ‖φ.val y.2‖ = majorant φ.val A y := by
     simp [majorant, Finset.prod_pow, mul_comm]
