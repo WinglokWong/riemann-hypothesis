@@ -60,10 +60,11 @@ variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p] {f 
 `y = translatedY`. -/
 lemma translatedY_sub_translatedY_neg (z : ℂ) :
     C.translatedY z - C.translatedY (-z) = deriv C.translatedX z := by
-  rw [deriv_translatedX, translatedY, translatedY, translatedX_neg,
-    show -z + C.t = -(z + C.t) + (⟨C.t + C.t, C.two_t_mem⟩ : C.Λ) by ring,
-    PeriodPair.derivWeierstrassP_add_coe, PeriodPair.derivWeierstrassP_neg]
-  ring
+  -- Differentiate `x(-z) = x(z)` and substitute `x' = 2y + a₁x` at both points.
+  have h_odd := deriv_comp_neg C.translatedX z
+  simp only [translatedX_neg, deriv_translatedX] at h_odd
+  rw [deriv_translatedX]
+  linear_combination -h_odd / 2
 
 /-- A section of degree `m` is `θ ^ m (P₀(x) + y P₁(x))` off `t + Λ`, where `x = translatedX`,
 `y = translatedY`, and `P₀`, `P₁` are polynomials whose terms `x ^ i`, `y x ^ i` have pole order
