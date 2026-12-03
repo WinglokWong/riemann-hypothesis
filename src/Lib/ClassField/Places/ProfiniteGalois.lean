@@ -115,11 +115,16 @@ lemma continuous_of_equivariant_emb [IsProGalois Γ' L Ω'] {φ : Γ' → Γ}
 
 variable (Γ Γ')
 
+/-- The action homomorphism from a profinite Galois group to the automorphism group with
+the Krull topology is continuous. -/
+lemma continuous_toAlgAut : Continuous (toAlgAut Γ K Ω) :=
+  continuous_of_equivariant_emb 1 fun _ _ ↦ rfl
+
 /-- Every `K`-automorphism of `Ω` is given by an element of `Γ`. -/
 lemma toAlgAut_surjective : Surjective (toAlgAut Γ K Ω) := by
   -- The image is a closed subgroup whose fixed field is `K`; by Galois theory it is everything.
-  have h_cont : Continuous (toAlgAut Γ K Ω) := continuous_of_equivariant_emb 1 fun _ _ ↦ rfl
-  let S : ClosedSubgroup Gal(Ω/K) := ⟨(toAlgAut Γ K Ω).range, (isCompact_range h_cont).isClosed⟩
+  let S : ClosedSubgroup Gal(Ω/K) :=
+    ⟨(toAlgAut Γ K Ω).range, (isCompact_range (continuous_toAlgAut Γ)).isClosed⟩
   refine fun σ ↦ (fixingSubgroup_fixedField S).le fun ⟨x, hx⟩ ↦ ?_
   -- `x` is fixed by the image of `Γ`, so it lies in `K`.
   have h_fixed (g : Γ) : g • x = x := (mem_fixedField_iff _ _).mp hx (toAlgAut Γ K Ω g) ⟨g, rfl⟩
@@ -132,12 +137,10 @@ noncomputable def proGaloisEquiv : Γ ≃ₜ* Gal(Ω/K) := by
   let e := MulEquiv.ofBijective (toAlgAut Γ K Ω)
     ⟨fun g h he ↦ G.faithful.eq_of_smul_eq_smul fun x ↦
       congrArg (fun σ : Gal(Ω/K) ↦ σ x) he, toAlgAut_surjective Γ⟩
-  have he : Continuous e := continuous_of_equivariant_emb 1 fun _ _ ↦ rfl
-  have he_symm : Continuous e.symm := by
-    apply continuous_of_equivariant_emb (K := K) (L := K) (j := 1)
-    intro σ x
-    exact congrArg (fun τ : Gal(Ω/K) ↦ τ x) (e.apply_symm_apply σ)
-  exact ⟨e, he, he_symm⟩
+  -- A continuous bijection from a compact space to a Hausdorff space is a homeomorphism.
+  have : T2Space Gal(Ω/K) := krullTopology_t2
+  have he : Continuous e := continuous_toAlgAut Γ
+  exact ⟨e, he, (he.homeoOfEquivCompactToT2 (f := e.toEquiv)).symm.continuous⟩
 
 /-- Under `proGaloisEquiv`, evaluating an automorphism is the original group action. -/
 lemma proGaloisEquiv_apply (g : Γ) (x : Ω) :
