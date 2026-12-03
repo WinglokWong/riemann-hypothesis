@@ -847,14 +847,14 @@ lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow (hν : ν.HasWeight l ψ) (hw : 
     field
 
 /-- Let `w` be a split place with conjugate `w̄`, let `ν` have weight `l` and tame part `ψ`, trivial
-at `w` and `w̄`, and let `k > 1`. For `z : ℤ` let `γ_z` be the unitary point with component
+at `w` and `w̄`, and let `k > 0`. For `z : ℤ` let `γ_z` be the unitary point with component
 `ϖ_w ^ z` at `w`, its conjugate inverse at `w̄` and `1` elsewhere, where `ϖ_w` is the uniformizer
 at `w`. Then `∑_z vacuumCoeff (2 k) (ν υ ^ k) γ_z` is the product over `u ∈ {w, w̄}` of
 `(1 - ε_u q_u ^ (-k)) / (1 - ν̃(ϖ_u)⁻¹ q_u ^ (-k))`. Here `υ` is the splitting character
 (`upsilonU1` on `U(1)`), `ε_u = placeSign u`, `q_u` is the norm of `u`, and
 `ν̃(ϖ_u) = ν.baseChange.atUniformizer u`. -/
 private lemma hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow {k : ℕ} (hν : ν.HasWeight l ψ)
-    (hw : w.IsSplit) (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1) (hk : 1 < k) :
+    (hw : w.IsSplit) (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1) (hk : 0 < k) :
     HasSum (fun z : ℤ ↦ vacuumCoeff (2 * k) (ν * upsilonU1 ^ k)
         (ofSplitPlace hw (diagGL fun _ : Unit ↦ uniformizer w ^ z)))
       ((1 - placeSign w / w.q ^ k) / (1 - (ν.baseChange.atUniformizer w)⁻¹ / w.q ^ k) *
@@ -892,7 +892,7 @@ private lemma hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow {k : ℕ} (hν : 
 
 open scoped Classical in
 /-- Let `ν` have weight `l` and tame part `ψ`, trivial at the place `w` and at its conjugate `w̄`,
-and let `k > 1`.
+and let `k > 0`.
 There is a family `r` of finite points of `U(1)` supported at `w` and `w̄` such that (a) `r`
 represents the cosets of the points integral at `w`, and (b) the sum over `r` of the vacuum
 coefficients `vacuumCoeff (2 k) (ν υ ^ k)` is the product over `u ∈ {w, w̄}` of
@@ -902,7 +902,7 @@ place and `1` for the other of a split pair `u ≠ ū` (fixed by a well-ordering
 character, `upsilonU1` its restriction to `U(1)`, and `localLevel Unit {w}` consists of the points
 integral at `w`. -/
 lemma exists_hasSum_vacuumCoeff_at_place {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1)
-    (hψ_star : ψ (star w) = 1) (hk : 1 < k) :
+    (hψ_star : ψ (star w) = 1) (hk : 0 < k) :
     ∃ (ι : Type) (r : ι → supportedOn Unit {w}),
       (∀ g : Gf E Unit, ∃! γ : ι, (r γ).val⁻¹ * g ∈ localLevel Unit {w}) ∧
       HasSum (fun γ : ι ↦ vacuumCoeff (2 * k) (ν * upsilonU1 ^ k) (r γ).val)
@@ -933,13 +933,13 @@ lemma exists_hasSum_vacuumCoeff_at_place {k : ℕ} (hν : ν.HasWeight l ψ) (h�
 
 open scoped Classical in
 /-- The sum of the vacuum coefficients at one place of the real subfield. Let `ν` have weight `l`
-and tame part `ψ`, trivial at `w` and `w̄`, and let `k > 1`. In rank one the sum `vacuumSum` at
+and tame part `ψ`, trivial at `w` and `w̄`, and let `k > 0`. In rank one the sum `vacuumSum` at
 `{w, w̄}` of the coefficients `vacuumCoeff (2 k) (ν υ ^ k)` is the product over `u ∈ {w, w̄}` of
 `(1 - ε_u q_u ^ (-k)) / (1 - ν̃(ϖ_u)⁻¹ q_u ^ (-k))`. Here `υ` is the splitting character
 (`upsilonU1` on `U(1)`), `ε` is `placeSign`, `ν̃` is the base change `ν.baseChange`, `ϖ_u` is
 the uniformiser at `u` and `q_u` the norm of `u`. -/
 lemma vacuumSum_pair {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1)
-    (hk : 1 < k) :
+    (hk : 0 < k) :
     vacuumSum Unit (2 * k) (ν * upsilonU1 ^ k) {w, star w} =
       ∏ u ∈ {w, star w},
         (1 - placeSign u / u.q ^ k) / (1 - (ν.baseChange.atUniformizer u)⁻¹ / u.q ^ k) := by
@@ -995,7 +995,7 @@ theorem vacuumSum_eq_L_div_eulerProd {k : ℕ} (hν : ν.HasWeight l ψ) {S : Se
   refine vacuumSum_eq_of_hasProd (by simp [h_rank, hk]) hD_star h_unram h_prod h_loc_one
     fun w hw ↦ ?_
   have hw_star : star w ∈ Dᶜ := (hD_star w).2 hw
-  rw [h_rank, vacuumSum_pair hν (hψ_off w hw) (hψ_off _ hw_star) hk]
+  rw [h_rank, vacuumSum_pair hν (hψ_off w hw) (hψ_off _ hw_star) (Nat.zero_lt_of_lt hk)]
   exact prod_congr rfl (by simp [h_loc_eq w hw, h_loc_eq _ hw_star])
 
 end New
