@@ -69,21 +69,19 @@ namespace New.CMLattice
 
 variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime]
 
-/-- If `g ^ 2 + u g = v` in an ultrametric normed commutative ring with multiplicative norm,
+/-- If `g ^ 2 + u g = v` in an ultrametric seminormed ring with multiplicative norm,
 `‖u‖ ≤ c`, and `‖v‖ ≤ c ^ 2`, then `‖g‖ ≤ c`: a root of a monic quadratic whose coefficients are
 bounded by `c` and `c ^ 2` is bounded by `c`. -/
-lemma norm_le_of_sq_add_mul_eq {K : Type*} [NormedCommRing K] [NormMulClass K] [NormOneClass K]
+lemma norm_le_of_sq_add_mul_eq {K : Type*} [SeminormedRing K] [NormMulClass K]
     [IsUltrametricDist K] {g u v : K} {c : ℝ} (hu : ‖u‖ ≤ c) (hv : ‖v‖ ≤ c ^ 2)
     (hg : g ^ 2 + u * g = v) : ‖g‖ ≤ c := by
-  by_contra! h_lt
-  have hc : 0 ≤ c := (norm_nonneg u).trans hu
-  have h_eq : g ^ 2 = u * -g + v := by linear_combination hg
-  have h_sq : ‖g‖ ^ 2 ≤ c * ‖g‖ := calc
-    ‖g‖ ^ 2 = ‖u * -g + v‖ := by rw [← norm_pow, h_eq]
-    _ ≤ max (‖u‖ * ‖g‖) ‖v‖ := by grw [IsUltrametricDist.norm_add_le_max, norm_mul, norm_neg]
-    _ ≤ max (c * ‖g‖) (c ^ 2) := by gcongr
-    _ = c * ‖g‖ := max_eq_left (by nlinarith)
-  nlinarith
+  rcases le_or_gt ‖g‖ ‖u‖ with h | h
+  · exact h.trans hu
+  · -- In this case `g + u` has norm `‖g‖`, so `v = (g + u) * g` has norm `‖g‖²`.
+    have h_norm : ‖v‖ = ‖g‖ ^ 2 := by
+      rw [← hg, sq, ← add_mul, norm_mul, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h.ne',
+        max_eq_left h.le, sq]
+    exact (sq_le_sq₀ (norm_nonneg g) ((norm_nonneg u).trans hu)).1 (h_norm ▸ hv)
 
 /-- For a prime `d ≡ 7 (mod 8)` the coefficient `a₁` of the cubic of a CM lattice is integral in
 `ℂ_p`. -/
