@@ -1,7 +1,6 @@
 module
 
 public import Aesop.BuiltinRules
-import Mathlib.Data.Set.Finite.Monad
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import TauCeti.NumberTheory.Chebotarev.Density.ResidueDegree
@@ -120,28 +119,27 @@ lemma chebotarev {W : Set Gal(Ω/K)} (hW : IsOpen W) (hW_ne : W.Nonempty) {S : S
   exact ⟨v, hv_notMem, hv_prime, placeOver w, hA, σ, h_all σ hσ, hσ, h_all⟩
 
 /-- Choose distinct finite primes outside `S` whose Frobenius elements lie in prescribed nonempty
-open subsets of the absolute Galois group, one prime for each index in a finite family. -/
-lemma chebotarev_family {ι : Type} [Finite ι] {W : ι → Set Gal(Ω/K)}
+open subsets of the absolute Galois group, one prime for each index in a countable family. -/
+lemma chebotarev_family {ι : Type} [Countable ι] {W : ι → Set Gal(Ω/K)}
     (hW : ∀ i, IsOpen (W i)) (hW_ne : ∀ i, (W i).Nonempty) {S : Set (FinPlace K)} (hS : S.Finite) :
     ∃ (v : ι → FinPlace K) (A : ι → ClosurePlace) (σ : ι → Gal(Ω/K)),
       Function.Injective v ∧ ∀ i, v i ∉ S ∧ IsPlaceOver (A i) (v i) ∧ σ i ∈ W i ∧
         IsFrob (A i) (v i).q (σ i) := by
   classical
-  -- Make a sequence of choices, each avoiding every prime in the earlier families.
-  have h_choose (T : Set (ι → FinPlace K)) (hT : T.Finite) :
-      ∃ v : ι → FinPlace K, ∀ i,
-        (v i ∉ S ∧ v i ∉ T.seq Set.univ) ∧
-          ∃ A : ClosurePlace, IsPlaceOver A (v i) ∧ ∃ σ ∈ W i, IsFrob A (v i).q σ := by
-    choose v hv _hprime A hA σ hσ hfrob _hall using fun i ↦
-      chebotarev (hW i) (hW_ne i) (hS.union (hT.seq Set.finite_univ))
-    exact ⟨v, fun i ↦ ⟨not_or.mp (hv i), A i, hA i, σ i, hσ i, hfrob i⟩⟩
-  obtain ⟨u, hu⟩ := Set.seq_of_forall_finite_exists h_choose
-  -- Take each index from a different family in the sequence.
   obtain ⟨e, he⟩ := exists_injective_nat ι
-  choose hv A hA σ hσ hfrob using fun i : ι ↦ hu (e i) i
-  have h_avoid (i : ι) : ∀ n < e i, ∀ j : ι, u n j ≠ u (e i) i := by
-    simpa [Set.mem_seq_iff] using (hv i).2
-  exact ⟨fun i ↦ u (e i) i, A, σ, by grind [Function.Injective],
-    fun i ↦ ⟨(hv i).1, hA i, hσ i, hfrob i⟩⟩
+  -- Choose each prime outside the finite range of all earlier choices.
+  let Earlier (i : ι) := {j : ι // e j < e i}
+  have (i : ι) : Finite (Earlier i) := ((Set.finite_lt_nat (e i)).preimage he.injOn).to_subtype
+  choose p hp using fun i (prev : Earlier i → FinPlace K) ↦
+    chebotarev (hW i) (hW_ne i) (hS.union (Set.finite_range prev))
+  let v : ι → FinPlace K := (measure e).wf.fix fun i prev ↦ p i (fun j ↦ prev j j.2)
+  have heq (i : ι) : v i = p i (fun j ↦ v j) := WellFounded.fix_eq _ _ _
+  have hv (i : ι) := hp i fun j ↦ v j
+  simp only [← heq, Set.mem_union, not_or] at hv
+  choose havoid _ A hA σ hσ hf _ using hv
+  have hne {i j : ι} (h : e j < e i) : v j ≠ v i :=
+    fun hij ↦ (havoid i).2 ⟨⟨j, h⟩, hij⟩
+  refine ⟨v, A, σ, fun {i j} h ↦ he ?_, fun i ↦ ⟨(havoid i).1, hA i, hσ i, hf i⟩⟩
+  exact le_antisymm (le_of_not_gt fun h' ↦ hne h' h.symm) (le_of_not_gt fun h' ↦ hne h' h)
 
 end New
