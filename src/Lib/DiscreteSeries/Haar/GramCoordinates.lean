@@ -156,14 +156,13 @@ theorem volume_eq_dirac_of_isEmpty [Fintype ι] [Fintype n] {R : Type} [MeasureS
   exact (pi_univ _).trans (Finset.prod_eq_one fun _ _ ↦ pi_empty_univ _)
 
 /-- The conjugate transpose preserves Lebesgue measure on complex matrices. -/
-theorem measurePreserving_conjTranspose [Fintype ι] [Fintype n] [DecidableEq ι] [DecidableEq n] :
+theorem measurePreserving_conjTranspose [Fintype ι] [Fintype n] :
     MeasurePreserving fun b : Matrix ι n ℂ ↦ bᴴ := by
+  classical
   have h_norm (b : Matrix ι n ℂ) :
       ∑ a : n, ∑ i : ι, ‖bᴴ a i‖ ^ 2 = ∑ i : ι, ∑ a : n, ‖b i a‖ ^ 2 := by
     simpa using Finset.sum_comm
-  let e : Matrix ι n ℂ ≃ₗ[ℝ] Matrix n ι ℂ :=
-    { conjTransposeAddEquiv ι n ℂ with map_smul' := by simp [star_trivial] }
-  exact HasGaussianIntegral.measurePreserving e h_norm
+  exact HasGaussianIntegral.measurePreserving (conjTransposeLinearEquiv ι n ℝ ℂ) h_norm
 
 section Hermitian
 
