@@ -4,6 +4,7 @@ import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.NumberTheory.FrobeniusNumber
 public import New.Reduction.Data.AdmissibleData
 import New.Reduction.Data.Magnitudes
 
@@ -15,7 +16,8 @@ multiplicities, such that `∑ y, (y† z) y = h z` for all `z`: a resolution of
 
 * `New.Parameters.exists_isTightFrame_coprime`: a tight frame in `𝔞₀` of length `h ≤ (d q₁) ^ 6`
   prime to `q₁`, together with the unit-linear-form property.
-* `New.Parameters.exists_isTightFrame_of_coprime`: this frame and the powers of `ζ` give tight
+* `New.Parameters.exists_isTightFrame_of_coprime`: the equation `a q₁ + b h = m` has a solution
+  with `a, b ≥ R` if `m ≥ (q₁ - 1)(h - 1) + R (q₁ + h)`. In particular, the two frames give tight
   frames of every length `m ≥ q₁ h + R (q₁ + h)` with multiplicities at least `R`.
 * `New.Data.exists_isTightFrame`: a tight frame of length `p₀ p₁ = D.M` with large multiplicities,
   where `p₀` and `p₁` are the two primes `D.levelPrime 0` and `D.levelPrime 1` of the data.
@@ -722,26 +724,21 @@ theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ) :
   simpa using h_frame_sum
 
 /-- Let `v` be a tight frame with multiplicities 1 of a length `h` prime to `q₁`. For every
-`m ≥ q₁ h + R (q₁ + h)`, the powers `ζ ^ i`, `i < q₁`, and the members of `v` form a tight frame of
-length `m` with suitable multiplicities, all at least `R`. -/
+`m ≥ (q₁ - 1)(h - 1) + R (q₁ + h)`, the powers `ζ ^ i` for `i < q₁` and the members of `v` form a
+tight frame of length `m` with suitable multiplicities, all at least `R`. -/
 lemma exists_isTightFrame_of_coprime {h : ℕ} {I : Type} [Fintype I] {v : I → P.E s}
     (hv : IsTightFrame v 1 h) (h_coprime : h.Coprime (P.q₁ s)) {m R : ℕ}
-    (h_large : P.q₁ s * h + R * (P.q₁ s + h) ≤ m) :
+    (h_large : (P.q₁ s - 1) * (h - 1) + R * (P.q₁ s + h) ≤ m) :
     ∃ c : Fin (P.q₁ s) ⊕ I → ℕ,
       IsTightFrame (Sum.elim (fun i : Fin (P.q₁ s) ↦ P.ζ s ^ i.val) v) c m ∧
       ∀ j : Fin (P.q₁ s) ⊕ I, R ≤ c j := by
-  -- Every integer from `q₁ h` on is a sum of multiples of the coprime numbers `q₁` and `h`.
-  obtain ⟨a, b, hab⟩ : ∃ a b : ℕ, a * P.q₁ s + b * h = m - R * (P.q₁ s + h) :=
-    Nat.exists_add_mul_eq_of_gcd_dvd_of_mul_pred_le (P.q₁ s) h _
-      (by simp [h_coprime.symm.gcd_eq_one])
-      ((Nat.mul_le_mul (Nat.pred_le _) (Nat.pred_le _)).trans (Nat.le_sub_of_add_le h_large))
-  have h_sum : (a + R) * P.q₁ s + (b + R) * h = m := by lia
-  -- Take the powers of `ζ` `a + R` times and the frame `v` `b + R` times.
-  have h_pow : IsTightFrame (fun i : Fin (P.q₁ s) ↦ P.ζ s ^ i.val) (fun _ ↦ a + R)
-      ((a + R) * P.q₁ s) := by
-    simpa using (isTightFrame_pow isPrimitiveRoot_zeta).mul_left (a + R)
-  have hv_mul : IsTightFrame v (fun _ ↦ b + R) ((b + R) * h) := by simpa using hv.mul_left (b + R)
-  exact ⟨_, by simpa only [h_sum] using h_pow.sumElim hv_mul, by simp⟩
+  -- Choose multiplicities at least `R` whose weighted sum is `m`.
+  obtain ⟨a, b, ha, hb, hm⟩ := h_coprime.symm.exists_le_and_eq_add_mul (r := R) (s := R)
+    (by simpa only [← Nat.mul_add] using h_large)
+  have h_pow : IsTightFrame (fun i : Fin (P.q₁ s) ↦ P.ζ s ^ i.val) (fun _ ↦ a) (a * P.q₁ s) := by
+    simpa using (isTightFrame_pow isPrimitiveRoot_zeta).mul_left a
+  have hv_mul : IsTightFrame v (fun _ ↦ b) (b * h) := by simpa using hv.mul_left b
+  exact ⟨_, hm ▸ h_pow.sumElim hv_mul, Sum.forall.mpr ⟨fun _ ↦ ha, fun _ ↦ hb⟩⟩
 
 end Parameters
 
@@ -771,6 +768,8 @@ theorem exists_isTightFrame :
         _ ≤ D.b := D.le_of_hasLogBound
     have h_log : D.HasLogUpper h D.logB := ⟨by rwa [ite_eq_left rfl, Nat.abs_cast]⟩
     exact D.nat_le_of_hasLogBound
+  have h_conductor := Nat.mul_le_mul (Nat.sub_le D.q₁ 1) (Nat.sub_le h 1)
+  replace h_large := (Nat.add_le_add_right h_conductor _).trans h_large
   let u : Fin D.q₁ ⊕ I → D.E := Sum.elim (fun i : Fin D.q₁ ↦ P.ζ D.towerExp ^ i.val) v
   obtain ⟨c, hu, hc⟩ : ∃ c : Fin D.q₁ ⊕ I → ℕ,
       IsTightFrame u c D.M ∧ ∀ j : Fin D.q₁ ⊕ I, ⌈6 * D.f * D.b⌉₊ ≤ c j :=
