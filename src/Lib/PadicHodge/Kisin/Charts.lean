@@ -304,13 +304,12 @@ lemma seriesMap_injective : Function.Injective c.seriesMap := by
   have hG : c.seriesMap F.divXPowOrder = 0 := by
     simpa [z_ne, hF] using congrArg c.seriesMap F.X_pow_order_mul_divXPowOrder
   have red_z : toWittResidue (c.seriesMap X) = 0 := by
-    have h_nonunit : ¬IsUnit (c.seriesMap X) := c.not_isUnit_z
-    ext (_ | n)
-    · -- The first coordinate is the residue of `ϖ^♭`, which is not a unit.
-      simp_all [seriesMap_X, toWittResidue, (residue_eq_zero_iff _).mpr,
-        isUnit_iff_isUnit_constantCoeff]
-    · -- The higher coordinates of a Teichmüller lift are zero.
-      simp [seriesMap_X, toWittResidue]
+    have h_residue : residue OFlat c.varpiFlat = 0 :=
+      (residue_eq_zero_iff _).2 fun h ↦ c.not_isUnit_z (c.seriesMap_X ▸ h.map (teichmuller p))
+    rw [c.seriesMap_X]
+    calc
+      _ = teichmuller p (residue OFlat c.varpiFlat) := map_teichmuller p ..
+      _ = 0 := by rw [h_residue, teichmuller_zero]
   have red_const : toWittResidue
       (algebraMap (WittFq c.f) Ainf (PowerSeries.constantCoeff F.divXPowOrder)) = 0 := by
     simpa [hG, red_z, C_eq_algebraMap] using
