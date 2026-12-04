@@ -495,8 +495,7 @@ lemma exists_tate_twist_unit (c : ℤ)
   refine ⟨u ^ (-c), fun n g y ↦ ?_⟩
   -- `φ` commutes with `g` and with multiplication by `p`, so `φ ^ n (g τ) = p ^ n • g τ`
   have h_frob_smul : frobEnd (toGp g • τ) = p • (toGp g • τ) := by simp [← smul_frobEnd, h_phi]
-  have h_iter : ((ofAdd n, toGp g) : FrobGal) • τ =
-      p ^ n • ((χ g : ℤ_[p]) • τ) := by
+  have h_iter : ((ofAdd n, toGp g) : FrobGal) • τ = p ^ n • ((χ g : ℤ_[p]) • τ) := by
     simpa [FrobGal.smul_def, h_gal] using
       Commute.iterate_eq_of_map_eq (map_nsmul frobEnd p) n h_frob_smul
   -- `(n, toGp g)` multiplies `u` by `p ^ n χ(g)`
@@ -504,8 +503,13 @@ lemma exists_tate_twist_unit (c : ℤ)
       u.map (MulDistribMulAction.toMonoidHom _ (ofAdd n, toGp g)) := by
     ext
     -- By `hu` and `h_iter`, both sides are products of `τ`, `p ^ n` and `χ(g)` in `Bmax`.
-    simp [hu, h_iter, Algebra.smul_def, ← IsScalarTower.algebraMap_apply, Bmax.coe_pUnit,
-      mul_comm, mul_left_comm, mul_assoc]
+    suffices h_ring : algebraMap Amax Bmax τ * (p : Bmax) ^ n *
+        algebraMap ℤ_[p] Bmax (cyclotomicGp (toGp g) : ℤ_[p]) =
+        (p : Bmax) ^ n * (algebraMap ℤ_[p] Bmax (cyclotomicGp (toGp g) : ℤ_[p]) *
+          algebraMap Amax Bmax τ) by
+      simpa [hu, h_iter, Algebra.smul_def, ← IsScalarTower.algebraMap_apply, Bmax.coe_pUnit]
+        using h_ring
+    ring
   -- rewrite `t * p ^ (n * -c)` as `(((n, g) • u) * χ(g)⁻¹) ^ (-c)`
   rw [zpow_mul, ← mul_zpow, eq_mul_inv_of_mul_eq h_act]
   -- On `b ⊗ x`, both sides are `((n, g) • (u ^ (-c) * b)) χ(g) ^ c ⊗ ρ g x` by `hσ`.
